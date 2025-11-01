@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Traffic Sign Recognition Demo</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: #0e1525;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    h1 {
+      color: #00ffae;
+      margin-bottom: 10px;
+    }
+    video {
+      border-radius: 10px;
+      box-shadow: 0 0 25px rgba(0, 255, 174, 0.4);
+    }
+    #result {
+      margin-top: 20px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      background: rgba(0, 255, 174, 0.15);
+      padding: 10px 20px;
+      border-radius: 8px;
+    }
+    #prob {
+      color: #a8b4ff;
+      margin-top: 5px;
+    }
+    /* बटन अब हटा दिया गया है, इसलिए संबंधित CSS की अब आवश्यकता नहीं है */
+  </style>
+</head>
+<body>
+  <h1>🚦 Traffic Sign Recognition</h1>
+  <video id="webcam" width="320" height="240" autoplay playsinline></video>
+  <div id="result">Loading model...</div>
+  <div id="prob"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
+
+  <script>
+    // ✅ Teachable Machine Model URL (public example)
+    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/hqUjTHaGI/model.json";
+
+    let model, webcam, interval;
+
+    async function init() {
+      document.getElementById("result").textContent = "Loading model...";
+      try {
+        model = await tf.loadGraphModel(MODEL_URL);
+        document.getElementById("result").textContent = "Model loaded! Starting webcam...";
+
+        // Start webcam
+        const cam = document.getElementById("webcam");
+        // *** यहीं पर ब्राउज़र कैमरा एक्सेस के लिए अनुमति मांगेगा ***
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        cam.srcObject = stream;
+        await new Promise((resolve) => cam.onloadedmetadata = resolve);
+        
+        document.getElementById("result").textContent = "Webcam active. Detecting signs...";
+
+        // Start prediction loop
+        if (interval) clearInterval(interval);
+        interval = setInterval(() => predict(cam), 500);
+
+      } catch (error) {
+        document.getElementById("result").textContent = `Error: ${error.name}. Did you allow camera access?`;
+        console.error("Initialization Error:", error);
+      }
+    }
+
+    async function predict(video) {
+      if (!model) return;
+      const tensor = tf.tidy(() => {
+        let img = tf.browser.fromPixels(video);
+        img = tf.image.resizeBilinear(img, [224, 224]);
+        img = img.expandDims(0).toFloat().div(255);
+        return img;
+      });
+
+      const predictions = await model.executeAsync(tensor);
+      const probs = await predictions.array();
+      tf.dispose([tensor, predictions]);
+
+      if (probs && probs[0]) {
+        // Labels from Teachable Machine training
+        const labels = ["Speed Limit 30", "Stop", "No Entry"];
+        const arr = probs[0].map((p, i) => ({ label: labels[i], prob: p }));
+        arr.sort((a, b) => b.prob - a.prob);
+
+        const top = arr[0];
+        document.getElementById("result").textContent = `Detected: ${top.label}`;
+        document.getElementById("prob").textContent = `Confidence: ${(top.prob * 100).toFixed(2)}%`;
+      }
+    }
+
+    // ** नया बदलाव: पेज लोड होते ही init() को कॉल करें **
+    init(); 
+  </script>
+</body>
+</html>
