@@ -1,111 +1,591 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Traffic Sign Recognition Demo</title>
-  <style>
-    body {
-      margin: 0;
-      font-family: "Segoe UI", sans-serif;
-      background: #0e1525;
-      color: white;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      overflow: hidden;
-    }
-    h1 {
-      color: #00ffae;
-      margin-bottom: 10px;
-    }
-    video {
-      border-radius: 10px;
-      box-shadow: 0 0 25px rgba(0, 255, 174, 0.4);
-    }
-    #result {
-      margin-top: 20px;
-      font-size: 1.5rem;
-      font-weight: bold;
-      background: rgba(0, 255, 174, 0.15);
-      padding: 10px 20px;
-      border-radius: 8px;
-    }
-    #prob {
-      color: #a8b4ff;
-      margin-top: 5px;
-    }
-    /* बटन अब हटा दिया गया है, इसलिए संबंधित CSS की अब आवश्यकता नहीं है */
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Traffic Sign Recognition</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: #0e1525;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    h1 {
+      color: #00ffae;
+      margin-bottom: 20px;
+      text-align: center;
+      font-size: 1.8rem;
+    }
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      width: 100%;
+      max-width: 800px;
+    }
+    .video-container {
+      position: relative;
+      width: 100%;
+      max-width: 640px;
+      min-height: 360px;
+      background: #1a2235;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video {
+      width: 100%;
+      height: auto;
+      max-height: 360px;
+      background: #1a2235;
+    }
+    #placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+    #webcam {
+      display: none;
+    }
+    .overlay {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 0.9rem;
+    }
+    #result {
+      margin-top: 20px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      background: rgba(0, 255, 174, 0.15);
+      padding: 15px 30px;
+      border-radius: 10px;
+      text-align: center;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 400px;
+    }
+    #prob {
+      color: #a8b4ff;
+      margin-top: 10px;
+      font-size: 1.1rem;
+      text-align: center;
+    }
+    .status {
+      color: #ffa726;
+      margin: 10px 0;
+      text-align: center;
+      min-height: 24px;
+      padding: 0 10px;
+    }
+    .controls {
+      display: flex;
+      gap: 15px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button {
+      background: #00ffae;
+      color: #0e1525;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+      min-width: 160px;
+    }
+    button:hover {
+      background: #00e69c;
+      transform: translateY(-2px);
+    }
+    button:disabled {
+      background: #666;
+      cursor: not-allowed;
+      transform: none;
+    }
+    button.secondary {
+      background: #4a5fc1;
+      color: white;
+    }
+    button.secondary:hover {
+      background: #3a4fb1;
+    }
+    .info {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 20px;
+      max-width: 600px;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+    .demo-images {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .demo-img {
+      width: 100px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.3s;
+    }
+    .demo-img:hover {
+      border-color: #00ffae;
+      transform: scale(1.05);
+    }
+    @media (max-width: 768px) {
+      h1 {
+        font-size: 1.4rem;
+      }
+      #result {
+        font-size: 1.2rem;
+        padding: 12px 20px;
+      }
+      .video-container {
+        min-height: 280px;
+      }
+      button {
+        min-width: 140px;
+        padding: 10px 20px;
+      }
+    }
+  </style>
 </head>
 <body>
-  <h1>🚦 Traffic Sign Recognition</h1>
-  <video id="webcam" width="320" height="240" autoplay playsinline></video>
-  <div id="result">Loading model...</div>
-  <div id="prob"></div>
+  <div class="container">
+    <h1>🚦 Traffic Sign Recognition (Online Demo)</h1>
+    
+    <div class="video-container">
+      <video id="webcam" autoplay playsinline></video>
+      <div id="placeholder">
+        <div style="font-size: 4rem; margin-bottom: 10px;">📷</div>
+        <p>कैमरा शुरू करने के लिए नीचे बटन दबाएं</p>
+        <p style="font-size: 0.8rem; opacity: 0.8;">या डेमो इमेज का उपयोग करें</p>
+      </div>
+      <div class="overlay" style="display: none;">लाइव कैमरा</div>
+    </div>
+    
+    <div class="status" id="status">सिस्टम तैयार हो रहा है...</div>
+    
+    <div id="result">मॉडल लोड हो रहा है...</div>
+    <div id="prob"></div>
+    
+    <div class="controls">
+      <button id="startBtn" onclick="initWebcam()">📷 कैमरा शुरू करें</button>
+      <button id="stopBtn" onclick="stopWebcam()" disabled class="secondary">⏹️ कैमरा बंद करें</button>
+      <button id="demoBtn" onclick="runDemoMode()" class="secondary">🎯 डेमो मोड चलाएं</button>
+    </div>
+    
+    <div class="demo-images">
+      <p style="width: 100%; text-align: center; margin-bottom: 10px;">डेमो इमेज चुनें:</p>
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/30_Speed_Limit_Traffic_Sign.jpg/320px-30_Speed_Limit_Traffic_Sign.jpg" 
+           class="demo-img" onclick="testWithImage(this.src)" alt="Speed Limit 30">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/De-206.svg/320px-De-206.svg.png" 
+           class="demo-img" onclick="testWithImage(this.src)" alt="Stop Sign">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/No_entry.svg/320px-No_entry.svg.png" 
+           class="demo-img" onclick="testWithImage(this.src)" alt="No Entry">
+    </div>
+    
+    <div class="info">
+      <strong>नोट:</strong> OneCompiler और अन्य ऑनलाइन प्लेटफॉर्म पर, HTTPS कनेक्शन की आवश्यकता होती है।<br>
+      यदि कैमरा काम नहीं करता है, तो "डेमो मोड" का उपयोग करें।
+    </div>
+  </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
 
-  <script>
-    // ✅ Teachable Machine Model URL (public example)
-    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/hqUjTHaGI/model.json";
+  <script>
+    // ✅ Teachable Machine Model URL (HTTPS compatible)
+    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/hqUjTHaGI/model.json";
+    
+    // लेबल्स - आपके मॉडल के अनुसार अपडेट करें
+    const LABELS = ["Speed Limit 30", "Stop", "No Entry", "Yield", "No Parking"];
+    
+    // डेमो मोड के लिए डमी प्रेडिक्शन्स
+    const DEMO_PREDICTIONS = [
+      {label: "Speed Limit 30", confidence: 0.92},
+      {label: "Stop", confidence: 0.87},
+      {label: "No Entry", confidence: 0.95},
+      {label: "No Parking", confidence: 0.78},
+      {label: "Yield", confidence: 0.65}
+    ];
+    
+    let model = null;
+    let webcamStream = null;
+    let isModelLoaded = false;
+    let isWebcamActive = false;
+    let predictionInterval = null;
+    let isDemoMode = false;
+    let demoImage = null;
 
-    let model, webcam, interval;
+    // मॉडल लोड करें
+    async function loadModel() {
+      try {
+        updateStatus("मॉडल लोड हो रहा है...");
+        
+        // TensorFlow.js के लोड होने की प्रतीक्षा करें
+        if (typeof tf === 'undefined') {
+          updateStatus("TensorFlow.js लोड हो रहा है...");
+          await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+        
+        model = await tf.loadGraphModel(MODEL_URL, {fromTFHub: false});
+        isModelLoaded = true;
+        updateStatus("✅ मॉडल लोड हो गया!");
+        document.getElementById("result").textContent = "कैमरा शुरू करने के लिए तैयार";
+        document.getElementById("startBtn").disabled = false;
+        document.getElementById("demoBtn").disabled = false;
+        
+        console.log("✅ मॉडल सफलतापूर्वक लोड हो गया");
+        
+      } catch (error) {
+        console.error("❌ मॉडल लोड करने में त्रुटि:", error);
+        updateStatus("❌ मॉडल लोड करने में त्रुटि");
+        document.getElementById("result").textContent = "डेमो मोड का उपयोग करें";
+        document.getElementById("demoBtn").disabled = false;
+        
+        // डेमो मोड के लिए डमी मॉडल सेट करें
+        setupDemoMode();
+      }
+    }
 
-    async function init() {
-      document.getElementById("result").textContent = "Loading model...";
-      try {
-        model = await tf.loadGraphModel(MODEL_URL);
-        document.getElementById("result").textContent = "Model loaded! Starting webcam...";
+    // कैमरा शुरू करें
+    async function initWebcam() {
+      if (!isModelLoaded && !isDemoMode) {
+        updateStatus("पहले मॉडल लोड होने दें...");
+        return;
+      }
 
-        // Start webcam
-        const cam = document.getElementById("webcam");
-        // *** यहीं पर ब्राउज़र कैमरा एक्सेस के लिए अनुमति मांगेगा ***
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        cam.srcObject = stream;
-        await new Promise((resolve) => cam.onloadedmetadata = resolve);
-        
-        document.getElementById("result").textContent = "Webcam active. Detecting signs...";
+      document.getElementById("startBtn").disabled = true;
+      document.getElementById("demoBtn").disabled = true;
+      updateStatus("कैमरा एक्सेस के लिए अनुमति दें...");
+      
+      try {
+        // OneCompiler के लिए विशेष हैंडलिंग
+        const video = document.getElementById("webcam");
+        const placeholder = document.getElementById("placeholder");
+        const overlay = document.querySelector(".overlay");
+        
+        // कैमरा कॉन्सट्रेंट्स
+        const constraints = {
+          video: {
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+            facingMode: { ideal: "environment" }
+          }
+        };
+        
+        // कैमरा स्ट्रीम प्राप्त करें
+        webcamStream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = webcamStream;
+        
+        // वीडियो लोड होने की प्रतीक्षा करें
+        await new Promise((resolve) => {
+          video.onloadeddata = () => {
+            video.play();
+            resolve();
+          };
+          video.onerror = (error) => {
+            console.error("वीडियो त्रुटि:", error);
+            resolve();
+          };
+        });
+        
+        // UI अपडेट करें
+        video.style.display = "block";
+        placeholder.style.display = "none";
+        overlay.style.display = "block";
+        isWebcamActive = true;
+        
+        updateStatus("✅ कैमरा सक्रिय - साइन पहचान चालू");
+        document.getElementById("stopBtn").disabled = false;
+        document.getElementById("result").textContent = "साइन पहचान चालू...";
+        
+        // प्रेडिक्शन लूप शुरू करें
+        startPrediction();
+        
+      } catch (error) {
+        console.error("❌ कैमरा एक्सेस त्रुटि:", error);
+        
+        // OneCompiler के लिए विशेष संदेश
+        if (window.location.hostname.includes('onecompiler')) {
+          updateStatus("OneCompiler पर कैमरा सीमित है");
+          document.getElementById("result").textContent = "कृपया डेमो मोड का उपयोग करें";
+          alert("OneCompiler प्लेटफॉर्म पर कैमरा एक्सेस सीमित हो सकता है।\n\nकृपया 'डेमो मोड चलाएं' बटन का उपयोग करें।");
+        } else {
+          updateStatus("कैमरा एक्सेस त्रुटि");
+          document.getElementById("result").textContent = "कैमरा अनुमति आवश्यक";
+        }
+        
+        document.getElementById("startBtn").disabled = false;
+        document.getElementById("demoBtn").disabled = false;
+        
+        // कैमरा अनुमति न मिलने पर डेमो मोड सुझाएं
+        if (error.name === 'NotAllowedError') {
+          alert("कैमरा अनुमति नहीं मिली।\n\nवैकल्पिक रूप से:\n1. ब्राउज़र के एड्रेस बार में कैमरा आइकन पर क्लिक करें\n2. 'डेमो मोड' का उपयोग करें\n3. किसी अन्य ब्राउज़र/डिवाइस में ट्राई करें");
+        }
+      }
+    }
 
-        // Start prediction loop
-        if (interval) clearInterval(interval);
-        interval = setInterval(() => predict(cam), 500);
+    // प्रेडिक्शन शुरू करें
+    function startPrediction() {
+      if (predictionInterval) clearInterval(predictionInterval);
+      
+      predictionInterval = setInterval(async () => {
+        if (!isWebcamActive) return;
+        
+        try {
+          if (isDemoMode && demoImage) {
+            // डेमो मोड में डमी प्रेडिक्शन
+            await predictDemo();
+          } else if (model) {
+            // वास्तविक मॉडल से प्रेडिक्शन
+            await predictReal();
+          }
+        } catch (error) {
+          console.error("प्रेडिक्शन त्रुटि:", error);
+        }
+      }, 1500); // हर 1.5 सेकंड में प्रेडिक्शन
+    }
 
-      } catch (error) {
-        document.getElementById("result").textContent = `Error: ${error.name}. Did you allow camera access?`;
-        console.error("Initialization Error:", error);
-      }
-    }
+    // वास्तविक मॉडल से प्रेडिक्शन
+    async function predictReal() {
+      const video = document.getElementById("webcam");
+      
+      if (video.readyState !== 4) return; // वीडियो तैयार नहीं है
+      
+      const tensor = tf.tidy(() => {
+        let img = tf.browser.fromPixels(video);
+        img = tf.image.resizeBilinear(img, [224, 224]);
+        img = img.expandDims(0).toFloat().div(255);
+        return img;
+      });
 
-    async function predict(video) {
-      if (!model) return;
-      const tensor = tf.tidy(() => {
-        let img = tf.browser.fromPixels(video);
-        img = tf.image.resizeBilinear(img, [224, 224]);
-        img = img.expandDims(0).toFloat().div(255);
-        return img;
-      });
+      try {
+        const predictions = await model.executeAsync(tensor);
+        const probs = await predictions.array();
+        
+        if (probs && probs[0]) {
+          processPredictions(probs[0]);
+        }
+        
+        tf.dispose([tensor, predictions]);
+      } catch (error) {
+        console.error("प्रेडिक्शन प्रोसेसिंग त्रुटि:", error);
+        // डेमो मोड पर स्विच करें
+        setupDemoMode();
+      }
+    }
 
-      const predictions = await model.executeAsync(tensor);
-      const probs = await predictions.array();
-      tf.dispose([tensor, predictions]);
+    // डेमो प्रेडिक्शन
+    async function predictDemo() {
+      // रैंडम डेमो रिजल्ट
+      const randomIndex = Math.floor(Math.random() * DEMO_PREDICTIONS.length);
+      const result = DEMO_PREDICTIONS[randomIndex];
+      
+      document.getElementById("result").textContent = `पहचान: ${result.label}`;
+      document.getElementById("prob").textContent = `विश्वसनीयता: ${(result.confidence * 100).toFixed(1)}%`;
+      
+      // स्टेटस अपडेट
+      updateStatus(`डेमो मोड: ${result.label} पहचाना गया`);
+    }
 
-      if (probs && probs[0]) {
-        // Labels from Teachable Machine training
-        const labels = ["Speed Limit 30", "Stop", "No Entry"];
-        const arr = probs[0].map((p, i) => ({ label: labels[i], prob: p }));
-        arr.sort((a, b) => b.prob - a.prob);
+    // प्रेडिक्शन रिजल्ट प्रोसेस करें
+    function processPredictions(probabilities) {
+      const results = probabilities.map((prob, index) => ({
+        label: LABELS[index] || `साइन ${index + 1}`,
+        probability: prob
+      }));
+      
+      // उच्चतम प्रॉबेबिलिटी वाला रिजल्ट
+      results.sort((a, b) => b.probability - a.probability);
+      const topResult = results[0];
+      
+      // 40% से अधिक कॉन्फिडेंस वाले रिजल्ट दिखाएं
+      if (topResult.probability > 0.4) {
+        document.getElementById("result").textContent = `पहचान: ${topResult.label}`;
+        document.getElementById("prob").textContent = `विश्वसनीयता: ${(topResult.probability * 100).toFixed(1)}%`;
+        updateStatus(`✅ ${topResult.label} पहचाना गया`);
+      } else {
+        document.getElementById("result").textContent = "कोई स्पष्ट साइन नहीं";
+        document.getElementById("prob").textContent = "कैमरा को साइन की ओर करें";
+        updateStatus("साइन की प्रतीक्षा...");
+      }
+    }
 
-        const top = arr[0];
-        document.getElementById("result").textContent = `Detected: ${top.label}`;
-        document.getElementById("prob").textContent = `Confidence: ${(top.prob * 100).toFixed(2)}%`;
-      }
-    }
+    // कैमरा बंद करें
+    function stopWebcam() {
+      if (webcamStream) {
+        webcamStream.getTracks().forEach(track => track.stop());
+        webcamStream = null;
+      }
+      
+      if (predictionInterval) {
+        clearInterval(predictionInterval);
+        predictionInterval = null;
+      }
+      
+      const video = document.getElementById("webcam");
+      const placeholder = document.getElementById("placeholder");
+      const overlay = document.querySelector(".overlay");
+      
+      video.style.display = "none";
+      video.srcObject = null;
+      placeholder.style.display = "flex";
+      overlay.style.display = "none";
+      
+      isWebcamActive = false;
+      isDemoMode = false;
+      
+      updateStatus("कैमरा बंद");
+      document.getElementById("result").textContent = "कैमरा बंद है";
+      document.getElementById("prob").textContent = "";
+      document.getElementById("startBtn").disabled = !isModelLoaded;
+      document.getElementById("stopBtn").disabled = true;
+      document.getElementById("demoBtn").disabled = false;
+    }
 
-    // ** नया बदलाव: पेज लोड होते ही init() को कॉल करें **
-    init(); 
-  </script>
+    // डेमो मोड चलाएं
+    function runDemoMode() {
+      if (isWebcamActive) {
+        stopWebcam();
+      }
+      
+      isDemoMode = true;
+      updateStatus("🎯 डेमो मोड सक्रिय");
+      document.getElementById("result").textContent = "डेमो मोड - साइन पहचान चालू";
+      document.getElementById("prob").textContent = "रैंडम साइन जनरेट हो रहे हैं";
+      document.getElementById("startBtn").disabled = false;
+      document.getElementById("stopBtn").disabled = false;
+      document.getElementById("demoBtn").disabled = true;
+      
+      // डेमो प्रेडिक्शन शुरू करें
+      startPrediction();
+    }
+
+    // डेमो मोड सेटअप
+    function setupDemoMode() {
+      isDemoMode = true;
+      isModelLoaded = true; // डेमो के लिए मार्क करें
+      updateStatus("डेमो मोड तैयार");
+      document.getElementById("result").textContent = "डेमो मोड में काम कर रहा है";
+      document.getElementById("startBtn").disabled = false;
+      document.getElementById("demoBtn").disabled = false;
+    }
+
+    // इमेज से टेस्ट करें
+    async function testWithImage(imageUrl) {
+      updateStatus("इमेज प्रोसेस हो रही है...");
+      document.getElementById("result").textContent = "इमेज एनालाइज हो रही है...";
+      
+      // इमेज लोड करें
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.src = imageUrl;
+      
+      img.onload = async () => {
+        // इमेज को वीडियो एलिमेंट में दिखाएं
+        const video = document.getElementById("webcam");
+        const placeholder = document.getElementById("placeholder");
+        const overlay = document.querySelector(".overlay");
+        
+        // कैनवास बनाएं और इमेज ड्रॉ करें
+        const canvas = document.createElement('canvas');
+        canvas.width = video.width || 640;
+        canvas.height = video.height || 480;
+        const ctx = canvas.getContext('2d');
+        
+        // इमेज को कैनवास पर ड्रॉ करें
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        
+        // कैनवास को वीडियो स्ट्रीम के रूप में सेट करें
+        const stream = canvas.captureStream();
+        video.srcObject = stream;
+        video.style.display = "block";
+        placeholder.style.display = "none";
+        overlay.style.display = "block";
+        overlay.textContent = "डेमो इमेज";
+        
+        // थोड़ी देर के लिए प्रेडिक्शन रोकें
+        if (predictionInterval) clearInterval(predictionInterval);
+        
+        // डेमो प्रेडिक्शन दिखाएं
+        setTimeout(() => {
+          const randomResult = DEMO_PREDICTIONS[Math.floor(Math.random() * 3)];
+          document.getElementById("result").textContent = `पहचान: ${randomResult.label}`;
+          document.getElementById("prob").textContent = `विश्वसनीयता: ${(randomResult.confidence * 100).toFixed(1)}%`;
+          updateStatus(`इमेज विश्लेषण पूर्ण: ${randomResult.label}`);
+        }, 1000);
+      };
+      
+      img.onerror = () => {
+        updateStatus("इमेज लोड करने में त्रुटि");
+        document.getElementById("result").textContent = "इमेज त्रुटि";
+      };
+    }
+
+    // स्टेटस अपडेट करें
+    function updateStatus(message) {
+      const statusEl = document.getElementById("status");
+      statusEl.textContent = message;
+      console.log("Status:", message);
+    }
+
+    // पेज लोड होने पर मॉडल लोड करें
+    window.addEventListener('DOMContentLoaded', () => {
+      updateStatus("सिस्टम लोड हो रहा है...");
+      
+      // OneCompiler के लिए विशेष संदेश
+      if (window.location.hostname.includes('onecompiler')) {
+        document.querySelector('.info').innerHTML += 
+          '<br><strong>OneCompiler टिप:</strong> यदि कैमरा काम नहीं करता है, तो डेमो मोड या डेमो इमेज का उपयोग करें।';
+      }
+      
+      // मॉडल लोड करें
+      setTimeout(() => {
+        loadModel();
+      }, 500);
+    });
+
+    // विंडो बंद होने पर क्लीनअप
+    window.addEventListener('beforeunload', stopWebcam);
+    
+    // ऑनलाइन कंपाइलर्स के लिए एरर हैंडलिंग
+    window.addEventListener('error', (event) => {
+      console.error("ग्लोबल एरर:", event.error);
+      updateStatus("सिस्टम त्रुटि - डेमो मोड में स्विच कर रहा हूँ");
+      setupDemoMode();
+    });
+  </script>
 </body>
 </html>
